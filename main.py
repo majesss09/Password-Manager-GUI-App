@@ -1,6 +1,7 @@
 from tkinter import *
 from tkinter import messagebox
 from random import choice, shuffle, randint
+import json
 import pyperclip
 # ---------------------------- PASSWORD GENERATOR ------------------------------- #
 def generate_password():
@@ -27,21 +28,47 @@ def save():
     website = website_entry.get()
     user = user_entry.get()
     password = password_entry.get()
+    new_data = {
+        website:{
+            "email" : user,
+            "password" : password,
+        }
+    }
 
-    if len(website) == 0 or len(user) == 0 or len(password) == 0:
+    if len(website) == 0 or len(password) == 0:
         messagebox.showinfo(title="Oops", message="Please don't leave any fields empty!")
         return
+    else:
+        try:
+            with open("data.json", mode="r") as file:
+                #Read data
+                data = json.load(file)
+                #Update old data with new data
+                data.update(new_data)
+        except FileNotFoundError:
+            with open("data.json", mode="w") as file:
+                json.dump(new_data, file, indent=4)
+        else:
+            with open("data.json", mode="w") as file:
+                #Write the old data with the new data
+                json.dump(data, file, indent=4)
+        finally:
+                website_entry.delete(0,END)
+                password_entry.delete(0,END)
 
-    is_ok = messagebox.askokcancel(title=website, message=f"These are the details entered: \nEmail: {user} "
-                           f"\nPassword: {password} \nIs it ok to save?")
-    if is_ok:
-        with open("data.txt", mode="a") as file:
-            file.write(f"{website} | {user} | {password}\n")
-
-        website_entry.delete(0,END)
-        user_entry.delete(0,END)
-        user_entry.insert(0, "email@gmail.com")
-        password_entry.delete(0,END)
+# ---------------------------- FIND PASSWORD ------------------------------- #
+def find_password():
+    try:
+        with open("data.json", mode="r") as file:
+            data = json.load(file)
+            website = website_entry.get()
+            email = data[website]["email"]
+            password = data[website]["password"]
+            messagebox.showinfo(title=website, message=f"Email: {email}\nPassword: {password}")
+    except FileNotFoundError:
+        messagebox.showinfo(title="Error", message="No Data File Found.")
+    except KeyError:
+        messagebox.showinfo(title="Error", message=f"No details for {website} exist.")
 
 # ---------------------------- UI SETUP ------------------------------- #
 window = Tk()
@@ -62,7 +89,7 @@ password_text = Label(text="Password:")
 password_text.grid(column=0, row=3)
 
 #Entries
-website_entry = Entry(width=39)
+website_entry = Entry(width=21)
 website_entry.grid(column=1, row=1, columnspan=2, sticky="W")
 website_entry.focus()
 user_entry = Entry(width=39)
@@ -72,10 +99,12 @@ password_entry = Entry(width=21)
 password_entry.grid(column=1, row=3, sticky="W")
 
 #Buttons
-generate_password_button = Button(text="Generate Password", command=generate_password)
+generate_password_button = Button(text="Generate Password", width=15, command=generate_password)
 generate_password_button.grid(column=2, row=3, sticky="W")
 add_button = Button(text="Add", width=33, command=save)
 add_button.grid(column=1, row=4, columnspan=2)
+search_button = Button(text="Search", width=15, command=find_password)
+search_button.grid(column=2, row=1, sticky="W")
 
 
 

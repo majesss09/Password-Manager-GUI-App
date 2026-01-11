@@ -1,2 +1,0 @@
-website | email@gmail.com | password
-AnotherWebsite | anotheremail@gmail.com | AnotherPassword
